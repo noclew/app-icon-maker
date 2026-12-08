@@ -2,7 +2,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from nc_icon_maker.converter import ICON_SIZES, convert_png
+from nc_icon_maker.converter import ICON_SIZES, convert_image, convert_png
 
 
 def test_creates_all_requested_sizes(tmp_path: Path) -> None:
@@ -17,6 +17,24 @@ def test_creates_all_requested_sizes(tmp_path: Path) -> None:
         available = {size[0] for size in icon.info["sizes"]}
         assert available == set(ICON_SIZES)
         assert icon.format == "ICO"
+
+
+def test_converts_svg_with_viewbox_and_transparent_padding(tmp_path: Path) -> None:
+    source = tmp_path / "wide.SVG"
+    destination = tmp_path / "wide.ico"
+    source.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+        '<rect x="10" y="30" width="80" height="40" fill="#ff0000"/></svg>',
+        encoding="utf-8",
+    )
+
+    convert_image(source, destination)
+
+    with Image.open(destination) as icon:
+        assert icon.info["sizes"] == {(size, size) for size in ICON_SIZES}
+        rgba = icon.convert("RGBA")
+        assert rgba.getchannel("A").getbbox() == (0, 64, 256, 192)
+        assert rgba.getpixel((128, 128)) == (255, 0, 0, 255)
 
 
 def test_trims_transparent_padding_before_scaling(tmp_path: Path) -> None:

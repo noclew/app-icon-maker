@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .converter import ICON_SIZES, convert_png, output_path
+from .converter import ICON_SIZES, SUPPORTED_SUFFIXES, convert_image, output_path
 
 
 class DropZone(QFrame):
@@ -34,10 +34,10 @@ class DropZone(QFrame):
         self.setFixedHeight(150)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         layout = QVBoxLayout(self)
-        title = QLabel("Drop PNG files here")
+        title = QLabel("Drop PNG or SVG files here")
         title.setObjectName("dropTitle")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        hint = QLabel("or use Add PNGs / Add folder below")
+        hint = QLabel("or use Add images / Add folder below")
         hint.setObjectName("muted")
         hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addStretch()
@@ -54,8 +54,8 @@ class DropZone(QFrame):
         files: list[Path] = []
         for path in paths:
             if path.is_dir():
-                files.extend(sorted(path.glob("*.png")))
-            elif path.suffix.lower() == ".png":
+                files.extend(sorted(path.iterdir()))
+            elif path.suffix.lower() in SUPPORTED_SUFFIXES:
                 files.append(path)
         if files:
             self.files_dropped.emit(files)
@@ -79,7 +79,7 @@ class ConversionWorker(QRunnable):
         for source in self.sources:
             try:
                 destination = output_path(source, self.folder)
-                convert_png(source, destination)
+                convert_image(source, destination)
                 self.signals.item_done.emit(str(source), True, destination.name)
             except Exception as exc:
                 self.signals.item_done.emit(str(source), False, str(exc))
@@ -107,7 +107,7 @@ class MainWindow(QMainWindow):
 
         heading = QLabel("Icon Maker")
         heading.setObjectName("heading")
-        subheading = QLabel("Turn PNG artwork into crisp, multi-size Windows icons.")
+        subheading = QLabel("Turn PNG and SVG artwork into crisp, multi-size Windows icons.")
         subheading.setObjectName("muted")
         layout.addWidget(heading)
         layout.addWidget(subheading)
@@ -117,7 +117,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.drop_zone)
 
         add_row = QHBoxLayout()
-        add_files = QPushButton("Add PNGs")
+        add_files = QPushButton("Add images")
         add_files.clicked.connect(self.pick_files)
         add_folder = QPushButton("Add folder")
         add_folder.clicked.connect(self.pick_source_folder)
@@ -130,7 +130,7 @@ class MainWindow(QMainWindow):
         add_row.addWidget(clear)
         layout.addLayout(add_row)
 
-        self.count_label = QLabel("Jobs · 0 PNGs")
+        self.count_label = QLabel("Jobs · 0 images")
         self.count_label.setObjectName("section")
         layout.addWidget(self.count_label)
         self.jobs = QListWidget()
@@ -177,16 +177,16 @@ class MainWindow(QMainWindow):
     def add_sources(self, paths: list[Path]) -> None:
         known = {path.resolve() for path in self.sources}
         for path in paths:
-            if path.is_file() and path.suffix.lower() == ".png" and path.resolve() not in known:
+            if path.is_file() and path.suffix.lower() in SUPPORTED_SUFFIXES and path.resolve() not in known:
                 self.sources.append(path)
                 self.jobs.addItem(path.name)
                 known.add(path.resolve())
-        self.count_label.setText(f"Jobs · {len(self.sources)} PNG{'s' if len(self.sources) != 1 else ''}")
+        self.count_label.setText(f"Jobs · {len(self.sources)} image{'s' if len(self.sources) != 1 else ''}")
         self.status.setText("Ready")
 
     def pick_files(self) -> None:
         start = self._saved_directory("directories/source")
-        names, _ = QFileDialog.getOpenFileNames(self, "Choose PNG files", start, "PNG images (*.png)")
+        names, _ = QFileDialog.getOpenFileNames(self, "Choose images", start, "Supported images (*.png *.svg)")
         paths = [Path(name) for name in names]
         if paths:
             self._remember_directory("directories/source", paths[0].parent)
@@ -194,11 +194,11 @@ class MainWindow(QMainWindow):
 
     def pick_source_folder(self) -> None:
         start = self._saved_directory("directories/source")
-        name = QFileDialog.getExistingDirectory(self, "Choose a folder of PNGs", start)
+        name = QFileDialog.getExistingDirectory(self, "Choose a folder of images", start)
         if name:
             folder = Path(name)
             self._remember_directory("directories/source", folder)
-            self.add_sources(sorted(folder.glob("*.png")))
+            self.add_sources(sorted(folder.iterdir()))
 
     def pick_output_folder(self) -> None:
         start = self._saved_directory("directories/output")
@@ -218,12 +218,12 @@ class MainWindow(QMainWindow):
     def clear_sources(self) -> None:
         self.sources.clear()
         self.jobs.clear()
-        self.count_label.setText("Jobs · 0 PNGs")
+        self.count_label.setText("Jobs · 0 images")
         self.status.setText("Ready")
 
     def run_conversion(self) -> None:
         if not self.sources:
-            QMessageBox.information(self, "No jobs", "Add at least one PNG image first.")
+            QMessageBox.information(self, "No jobs", "Add at least one PNG or SVG image first.")
             return
         if self.output_folder is None:
             QMessageBox.information(self, "Choose an output folder", "Select where the ICO files should be saved.")
