@@ -37,6 +37,35 @@ def test_converts_svg_with_viewbox_and_transparent_padding(tmp_path: Path) -> No
         assert rgba.getpixel((128, 128)) == (255, 0, 0, 255)
 
 
+def test_converts_webp_with_transparency(tmp_path: Path) -> None:
+    source = tmp_path / "wide.WEBP"
+    destination = tmp_path / "wide.ico"
+    image = Image.new("RGBA", (100, 100))
+    image.paste((255, 0, 0, 255), (10, 30, 90, 70))
+    image.save(source, format="WEBP", lossless=True)
+
+    convert_image(source, destination)
+
+    with Image.open(destination) as icon:
+        assert icon.info["sizes"] == {(size, size) for size in ICON_SIZES}
+        rgba = icon.convert("RGBA")
+        assert rgba.getchannel("A").getbbox() == (0, 64, 256, 192)
+        assert rgba.getpixel((128, 128)) == (255, 0, 0, 255)
+
+
+def test_converts_first_frame_of_animated_webp(tmp_path: Path) -> None:
+    source = tmp_path / "animated.webp"
+    destination = tmp_path / "animated.ico"
+    first = Image.new("RGB", (32, 32), "red")
+    second = Image.new("RGB", first.size, "blue")
+    first.save(source, lossless=True, save_all=True, append_images=[second], duration=100)
+
+    convert_image(source, destination)
+
+    with Image.open(destination) as icon:
+        assert icon.convert("RGBA").getpixel((128, 128)) == (255, 0, 0, 255)
+
+
 def test_trims_transparent_padding_before_scaling(tmp_path: Path) -> None:
     source = tmp_path / "padded.png"
     destination = tmp_path / "padded.ico"

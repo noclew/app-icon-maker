@@ -9,7 +9,7 @@ from PySide6.QtSvg import QSvgRenderer
 
 
 ICON_SIZES = (16, 32, 64, 128, 256)
-SUPPORTED_SUFFIXES = {".png", ".svg"}
+SUPPORTED_SUFFIXES = {".png", ".svg", ".webp"}
 
 
 def output_path(source: Path, output_folder: Path) -> Path:
@@ -26,6 +26,10 @@ def convert_image(source: Path, destination: Path) -> None:
     suffix = source.suffix.lower()
     if suffix == ".png":
         convert_png(source, destination)
+        return
+    if suffix == ".webp":
+        with Image.open(source, formats=["WEBP"]) as image:
+            _write_icon(image.convert("RGBA"), destination, "WebP")
         return
     if suffix != ".svg":
         raise ValueError(f"Unsupported image format: {suffix}")

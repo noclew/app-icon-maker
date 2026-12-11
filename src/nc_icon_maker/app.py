@@ -34,7 +34,7 @@ class DropZone(QFrame):
         self.setFixedHeight(150)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         layout = QVBoxLayout(self)
-        title = QLabel("Drop PNG or SVG files here")
+        title = QLabel("Drop PNG, SVG, or WebP files here")
         title.setObjectName("dropTitle")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         hint = QLabel("or use Add images / Add folder below")
@@ -107,7 +107,7 @@ class MainWindow(QMainWindow):
 
         heading = QLabel("Icon Maker")
         heading.setObjectName("heading")
-        subheading = QLabel("Turn PNG and SVG artwork into crisp, multi-size Windows icons.")
+        subheading = QLabel("Convert PNG, SVG, and WebP images to Windows icons.")
         subheading.setObjectName("muted")
         layout.addWidget(heading)
         layout.addWidget(subheading)
@@ -186,7 +186,8 @@ class MainWindow(QMainWindow):
 
     def pick_files(self) -> None:
         start = self._saved_directory("directories/source")
-        names, _ = QFileDialog.getOpenFileNames(self, "Choose images", start, "Supported images (*.png *.svg)")
+        patterns = " ".join(f"*{suffix}" for suffix in sorted(SUPPORTED_SUFFIXES))
+        names, _ = QFileDialog.getOpenFileNames(self, "Choose images", start, f"Supported images ({patterns})")
         paths = [Path(name) for name in names]
         if paths:
             self._remember_directory("directories/source", paths[0].parent)
@@ -223,7 +224,7 @@ class MainWindow(QMainWindow):
 
     def run_conversion(self) -> None:
         if not self.sources:
-            QMessageBox.information(self, "No jobs", "Add at least one PNG or SVG image first.")
+            QMessageBox.information(self, "No jobs", "Add at least one PNG, SVG, or WebP image first.")
             return
         if self.output_folder is None:
             QMessageBox.information(self, "Choose an output folder", "Select where the ICO files should be saved.")

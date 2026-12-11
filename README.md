@@ -1,6 +1,6 @@
 # Icon Maker
 
-A small desktop utility that converts PNG and SVG images into Windows `.ico` files. Each icon embeds 16, 32, 64, 128, and 256 pixel versions. Transparent margins are trimmed first, then non-square artwork is centered on a transparent square without stretching.
+A small desktop utility that converts PNG, SVG, and WebP images into Windows `.ico` files. Each icon embeds 16, 32, 64, 128, and 256 pixel versions. Transparent margins are trimmed first, then non-square artwork is centered on a transparent square without stretching. Animated WebP files use the first frame.
 
 ## Run
 
@@ -9,7 +9,7 @@ uv sync
 uv run nc-icon-maker
 ```
 
-Drag PNG or SVG files into the window or add them from a folder, choose an output folder, then select **Run conversion**.
+Drag PNG, SVG, or WebP files into the window or add them from a folder, choose an output folder, then select **Run conversion**.
 The app remembers the last source and output folders between sessions.
 
 ## Build a standalone Windows executable
